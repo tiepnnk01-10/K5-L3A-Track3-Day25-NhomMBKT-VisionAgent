@@ -36,9 +36,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## NguyenVoThaiBao-2A202603638
 
 - Vai trò: Infra & Sweep Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): Host Qwen3-VL-4B-Instruct trên Colab T4 qua endpoint ngrok; chạy `probe` và `sweep`; hoàn thiện `submission/converter.py` theo kết quả đo (`norm1000` + `xyxy`); tạo `submission/convention_probe.json`, `submission/token_sweep.csv` và các trace tương ứng. Hàm `find_sweet_spot` đã có trên `main` từ merge commit `b9c2832`.
+- Điều đã hiểu được: endpoint OpenAI-compatible dùng chung cần giữ tab Colab mở và mọi lời gọi phải đi qua `src/client.py` để bảo toàn hash chain. Probe không nên đoán convention: với endpoint của nhóm, 6 giả thuyết cho mean IoU cao nhất ở `norm1000` + `xyxy` (`0.7221`). Sweep cho thấy sweet spot là mức `max_pixels=100352`, vì đây là mức thấp nhất có `box_survived=True`.
+- Khó khăn và cách xử lý: máy Windows ban đầu thiếu thư viện `openai`, nên cài dependencies từ `requirements.txt`; console mặc định không hiển thị tốt tiếng Việt nên chạy lệnh với `PYTHONIOENCODING=utf-8`. Endpoint resize ảnh probe còn `832×448`, nhưng convention chuẩn hoá 0–1000 nên converter không dùng kích thước pixel tuyệt đối.
 
 ## NguyenTranAnhKhoi-2A202603422
 
