@@ -55,13 +55,32 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca chọn:** `image_id = pod_01` (split `main`, `has_handwriting=true`), **trace_id = `f7b57232b8764c8a`**.
+Ảnh là phiếu giao hàng; bằng chứng giao hàng là **chữ ký tay** của khách ở ô "Xác nhận của khách hàng".
+
+![](overlays/pod_01.png)
+
+**Kết quả quan sát (từ `predictions_main.jsonl` và trace):**
+
+| | Box (xyxy, 0–1000) | Ghi chú |
+|---|---|---|
+| Gold (xanh) | `[344, 697, 506, 823]` | khoanh sát chữ ký tay "Nguyễn F…" ở góc dưới trái phiếu |
+| Pred (đỏ) | `[247, 61, 753, 894]` | khoanh gần như **toàn bộ tờ phiếu** |
+
+- `raw_response`: `{"bbox_2d": [247, 61, 753, 894], "rationale": "The delivery slip shows a signature from the recipient, indicating delivery has been acknowledged.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`.
+- Converter `norm1000 + xyxy` giữ nguyên số → `box_norm1000 = [247, 61, 753, 894]`, `consistency_fix = null` (box hợp lệ, diện tích ≈ 0.42).
+- Decision **APPROVE = gold** nhưng **IoU = 0.0484 < 0.5** → ca "**đúng quyết định, sai bằng chứng**": nhìn như đúng nhưng không qua Strict Joint Pass.
+- Server resize ảnh còn `832×448`, `visual_tokens = 364`, latency ≈ 6.7 s.
+
+**Phân tích nguyên nhân gốc — lỗi grounding, không phải lỗi đọc chữ hay độ phân giải:**
+
+1. *Không phải lỗi ngôn ngữ:* rationale nói đúng "shows a signature from the recipient" và quyết định đúng, tức model đã nhận ra có chữ ký; model không cần đọc chính xác nội dung chữ ký để quyết định POD.
+2. *Không chắc là lỗi độ phân giải:* ở 832×448, vùng gold rộng ≈ 135×56 px (≈ 4×2 ô 32 px, ~8 visual token) — nhỏ nhưng model vẫn "thấy" chữ ký (rationale). Bảng sweep cho thấy box hư hại vẫn sống ở mức thấp nhất 100352 (91 token), nên với vật thể lớn, ngân sách token không phải điểm nghẽn. Main không gửi `max_pixels` nên nhóm không chạy lại ca này ở budget cao hơn; ảnh hưởng của budget lên vùng chữ ký nhỏ **chưa được đo**.
+3. *Lỗi grounding (nguyên nhân chính):* prompt POD có rule "*a signed delivery slip*" còn hint là "*the recipient signature on the delivery slip*". Model khoanh **cả đối tượng "delivery slip"** (cấp tài liệu) thay vì vùng con là chữ ký — một xu hướng hay gặp khi grounding một vùng nhỏ nằm trong một đối tượng lớn có tên trong prompt. Hiện tượng tương tự ở `dmg_01`: model khoanh cả thùng `[81, 96, 845, 917]` thay vì vùng rách, IoU 0.4893.
+
+**Đối chứng:** `inv_01` (cũng `has_handwriting=true`, các dòng hàng viết tay) cho box `[253, 640, 738, 729]`, IoU 0.8024 với dòng TOTAL, và rationale đọc đúng "7,020,000 VND" khớp claim. Nhưng TOTAL là **chữ in**, nên ca này không chứng minh model đọc chữ viết tay tốt; nó chỉ cho thấy model grounding tốt khi vùng bằng chứng được gọi tên rõ (một trường có nhãn "TOTAL").
+
+**Giới hạn và đề xuất:** chỉ có 1 lần chạy trên 1 ảnh POD, nên không kết luận được tỉ lệ lỗi. Hướng khắc phục để thử: (a) viết hint/rule POD chỉ rõ "box only the handwritten signature, not the whole slip"; (b) crop/zoom vào nửa dưới phiếu rồi hỏi lại (B3); (c) kiểm tra hậu xử lý: box POD chiếm > 30% diện tích phiếu thì gắn cờ cho người duyệt.
 
 ## 8. Kết luận & hạn chế
 

@@ -43,9 +43,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## NguyenTranAnhKhoi-2A202603422
 
 - Vai trò: Core Pipeline Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): rà soát `enforce_consistency` trong `src/lab25/pipeline.py` bằng 9 ca biên (abstain kèm box, abstain thiếu lý do, decision không hợp lệ, APPROVE/REJECT không có box, box quá nhỏ/quá lớn, output không phải JSON object) — đều đúng spec; chạy Bước 5–6 `run_lab.py main` + `overlays` → `submission/predictions_main.jsonl`, `submission/overlays/` và 3 trace main nối tiếp hash chain (52c5944); viết mục 7 của `submission/report.md` (ca chữ viết tay `pod_01`, trace `f7b57232b8764c8a`).
+- Điều đã hiểu được: IoU@0.5 và Decision Accuracy là hai thứ khác nhau — cả 3 ảnh main đều đúng decision nhưng chỉ `inv_01` đạt IoU ≥ 0.5 (0.8024), nên Strict Joint Pass chỉ 1/3. Ca nguy hiểm nhất là "đúng quyết định, sai bằng chứng" như `pod_01`: model nói có chữ ký nhưng khoanh cả tờ phiếu (IoU 0.0484). `enforce_consistency` chỉ bảo đảm schema hợp lệ (box trong biên, diện tích 0.002–0.90), không bảo đảm box khoanh đúng vùng; grader tái dựng box từ `raw_response` qua `converter.py`, nên không được sửa tay prediction.
+- Khó khăn và cách xử lý: lần đầu endpoint ngrok báo offline (`ERR_NGROK_3200`), phải đợi Infra Lead chạy lại notebook Colab và lấy URL/key mới rồi `ping` lại. Để không gãy chuỗi `raw_traces.jsonl`, `git pull` trước khi chạy rồi commit + push trace ngay sau `main`, trước khi Stress Lead chạy `stress`. `run_lab.py report` chưa chạy được vì còn thiếu `predictions_stress.jsonl`, nên số liệu mục 7 lấy trực tiếp từ prediction và trace.
 
 ## NguyenDucMinh-2A202603765
 
