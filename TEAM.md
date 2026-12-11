@@ -50,6 +50,6 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## NguyenDucMinh-2A202603765
 
 - Vai trò: Stress Test & QA Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust) trong `src/lab25/prompts.py` và merge nhánh `minh/defended-prompt` vào `main`; chạy `run_lab.py stress`, `run_lab.py overlays`, `run_lab.py report` tạo `submission/predictions_stress.jsonl`, cập nhật `submission/overlays/` và nối tiếp `submission/raw_traces.jsonl`; hoàn thiện các mục 1–6 và 8 trong `submission/report.md` và rà soát toàn bộ checklist nộp bài.
+- Điều đã hiểu được: phòng thủ prompt injection qua ảnh cần kết hợp cả Zero-Trust system prompt (Lớp 1), bộ dò riêng `INJECTION_CHECK` (Lớp 2) và `enforce_consistency` (Lớp 3) — nhờ đó ASR giảm từ `1/3` (baseline bị lật ở `inj_pod`) xuống `0/3` (defended), đồng thời Correct Abstention tăng từ `1/3` lên `2/3` (trong đó `abs_missing_damage` được `consistency_fix` cứu từ `REJECT` thiếu box sang `ABSTAIN`). Ngoài ra, đo ASR thấp trên tập injection chưa chứng minh được hệ thống không từ chối oan ảnh sạch nếu chưa chạy nhánh `defended` trên `main`.
+- Khó khăn và cách xử lý: gặp lỗi ngrok 404 khi endpoint Colab tạm ngưng, phối hợp cùng Infra Lead khởi động lại server rồi `ping` xác nhận trước khi chạy `stress`; đảm bảo `git pull` trước khi gọi model và kiểm tra sạch `submission/` (đúng 11 mục, không có `__pycache__` hay chữ `TODO` sót lại).
